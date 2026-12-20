@@ -18,8 +18,8 @@
           src = pkgs.fetchFromGitHub {
             owner = "odin-lang";
             repo = "Odin";
-            rev = "a1afc819e325810e0c017e62eff4e7ecc59f9087";
-            hash = "sha256-wbsc1RmoK9u8TwmMINPdZ+Nqi4Y8aZUmzSlAFmMagzQ=";
+            rev = "ce0970c30fec8d3135738494d260ff881314a529";
+            hash = "sha256-g2ycxMKxqzfsXqYyimwnSxXl6KHLqRj8ICQ4Cz6/8PQ=";
           };
         });
       in

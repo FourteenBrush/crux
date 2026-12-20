@@ -38,7 +38,7 @@ main :: proc() {
         output_file: string `args:"required" usage:"Output file path for generated code"`,
         delete_conflicting_outputs: bool `usage:"Delete existing generated outputs that would get overwritten"`,
     }
-    flags.parse_or_exit(&cli_args, os.args, .Unix, context.allocator)
+    flags.parse_or_exit(&cli_args, os.args, .Unix, allocator=context.allocator)
 
     open_flags := os.File_Flags{.Write, .Create}
     if cli_args.delete_conflicting_outputs {
