@@ -12,6 +12,8 @@ build/
 /.odin-cache
 *.spall
 .cache
+# Nix
+/result
 
 Session.vim
 Sessionx.vim
