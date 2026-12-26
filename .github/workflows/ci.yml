@@ -22,12 +22,11 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: setup tracy lib
-        run: |
-          cp ./lib/tracy.lib ./lib/tracy/
-          cp ./lib/tracy.so ./lib/tracy/
       - name: make release build
         run: make
+
+      - name: typecheck profile build
+        run: make profile
 
       - name: run tests
         run: make test
