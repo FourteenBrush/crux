@@ -73,14 +73,10 @@ main :: proc() {
         trace.assertion_failure_proc(prefix, message, loc)
     }
 
-    alloc_formatters := fmt._user_formatters == nil
-    defer if alloc_formatters {
-        delete(fmt._user_formatters^)
-    }
-    if alloc_formatters {
-        formatters := make(map[typeid]fmt.User_Formatter)
-        fmt.set_user_formatters(&formatters)
-    }
+    user_formatters := make(map[typeid]fmt.User_Formatter, context.allocator)
+    defer delete(user_formatters)
+    fmt.set_user_formatters(&user_formatters)
+    defer fmt._user_formatters = nil // make use after free warning go away
     _register_user_formatters()
     
     // NOTE: log package respects NO_COLOR env var and will not output colors if this is set
