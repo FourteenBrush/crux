@@ -41,6 +41,10 @@ main :: proc() {
     }
 
     when tracy.TRACY_ENABLE {
+        when tracy.TRACY_MANUAL_LIFETIME {
+            tracy.___tracy_startup_profiler()
+            defer tracy.___tracy_shutdown_profiler()
+        }
         context.allocator = tracy.MakeProfiledAllocator(
             self = &tracy.ProfiledAllocatorData{},
             callstack_size = 14,

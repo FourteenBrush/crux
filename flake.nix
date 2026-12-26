@@ -10,7 +10,6 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
-        tracyClient = pkgs.callPackage ./nix/tracy-client.nix {};
         tracyProfiler = pkgs.tracy;
         
         odin = pkgs.odin.overrideAttrs (old: {
@@ -24,23 +23,18 @@
         });
       in
       {
-        packages.tracyClient = tracyClient;
         packages.default = pkgs.stdenv.mkDerivation {
           pname = "crux";
           version = "0.1";
           src = ./.;
           
-          postPatch = ''
-            substituteInPlace lib/tracy/bindings.odin \
-              --replace-fail '"tracy.so"' '"system:TracyClient"'
-          '';
-          
           nativeBuildInputs = [ odin ];
-          buildInputs = [ tracyClient pkgs.zlib ];
+          buildInputs = [ pkgs.zlib ];
           
           installPhase = ''
             runHook preInstall
             install -Dm755 build/crux $out/bin/crux
+            install -Dm755 build/tracy.so $out/lib/tracy.so
             runHook postInstall
           '';
         };

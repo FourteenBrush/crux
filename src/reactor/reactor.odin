@@ -205,7 +205,7 @@ await_io_completions :: proc(ctx: ^IOContext, completions_out: []Completion, tim
         #no_bounds_check completions_out[nconsumed] = comp
     }
     if nconsumed == len(completions_out) {
-        tracy.Message(#procedure + " internal completion queue saturates user buffer")
+        tracy.MessageS(#procedure + " internal completion queue saturates user buffer")
         return nconsumed, true
     }
 
@@ -271,7 +271,7 @@ _make_instrumented_alloc :: proc(backing: mem.Allocator, meta_allocator: mem.All
         return tracy.MakeProfiledAllocator(
             new(tracy.ProfiledAllocatorData, meta_allocator),
             callstack_size=14,
-            traceing_allocator=backing,
+            backing_allocator=backing,
         )
     }
     return backing
@@ -281,7 +281,7 @@ _make_instrumented_alloc :: proc(backing: mem.Allocator, meta_allocator: mem.All
 _destroy_instrumented_alloc :: proc(instrumented: mem.Allocator, meta_allocator: mem.Allocator) -> (unwrapped: mem.Allocator) {
     when tracy.TRACY_ENABLE {
         profiler_data := cast(^tracy.ProfiledAllocatorData) instrumented.data
-        unwrapped = profiler_data.traceing_allocator
+        unwrapped = profiler_data.backing_allocator
         free(profiler_data, meta_allocator)
         return
     }

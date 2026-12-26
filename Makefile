@@ -32,10 +32,28 @@ CFLAGS += \
 	-vet-semicolon \
 	-vet-cast $(COLLECTIONS) \
 	-define:CRUX_USE_IO_URING=$(USE_URING) \
+	-define:TRACY_MANUAL_LIFETIME=true \
+	-extra-linker-flags="-Wl,-rpath,\$$ORIGIN:\$$ORIGIN/../lib" \
 	-vet-using-param
 
-	
 all: release
+
+# always compile Tracy in (the bindings need its symbols), but only start it manually
+TRACY_CFLAGS = -O2 -fPIC -shared -Wl,-soname,tracy.so -DTRACY_ENABLE \
+	-DTRACY_DELAYED_INIT -DTRACY_MANUAL_LIFETIME
+TRACY_LIB = $(BUILD_DIR)/tracy.so
+TRACY_LINK = lib/tracy/tracy.so
+
+$(TRACY_LIB): lib/tracy/tracy/public/TracyClient.cpp Makefile
+	@mkdir -p $(BUILD_DIR)
+	$(info Compiling Tracy)
+	$(CXX) $(TRACY_CFLAGS) $< -o $@ -lpthread -ldl
+
+# the bindings import the library from lib/tracy/
+$(TRACY_LINK): $(TRACY_LIB)
+	ln -sfn $(CURDIR)/$< $@
+
+.PHONY: release debug run test profile check clean codegen
 
 release: CFLAGS += -vet-unused -o:speed -microarch:native
 release: $(PROG)
@@ -43,16 +61,10 @@ release: $(PROG)
 debug: CFLAGS += -debug -o:none
 debug: $(PROG)
 
-test: CFLAGS += -define:ODIN_TEST_LOG_LEVEL=warning -define:ODIN_TEST_FANCY=false -define:ODIN_TEST_SHORT_LOGS=true -debug -keep-executable
-test:
-	@mkdir -p $(BUILD_DIR)
-	$(CC) test $(TESTS) $(CFLAGS)
-
-$(PROG): codegen
+$(PROG): codegen $(TRACY_LINK)
 	@mkdir -p $(BUILD_DIR)
 	$(CC) build $(SRC) $(CFLAGS)
 
-# we can assume CWD is the root of the project
 GENERATED_CODE = src/items/generated.odin
 codegen: $(GENERATED_CODE)
 
@@ -60,6 +72,7 @@ DELETE_CONFLICTING_OUTPUTS ?= false
 
 $(GENERATED_CODE): misc/codegen.odin
 	@mkdir -p $(BUILD_DIR)
+	# we can assume CWD is the root of the project
 	$(CC) run misc/codegen.odin -file -out:$(BUILD_DIR)/codegen$(EXT) -- \
 		--output-file $(GENERATED_CODE) \
 		--delete-conflicting-outputs=$(DELETE_CONFLICTING_OUTPUTS)
@@ -67,7 +80,12 @@ $(GENERATED_CODE): misc/codegen.odin
 run: debug
 	./$(BUILD_DIR)/$(PROG) $(ARGS)
 
-# TODO: in non profile modes, tracy threads are also started for some reason, is this because it is being linked in even though its not used?
+test: CFLAGS += -define:ODIN_TEST_LOG_LEVEL=warning -define:ODIN_TEST_FANCY=false -define:ODIN_TEST_SHORT_LOGS=true -debug -keep-executable
+test:
+	@mkdir -p $(BUILD_DIR)
+	$(CC) test $(TESTS) $(CFLAGS)
+
+
 profile: CFLAGS += -define:TRACY_ENABLE=true -debug
 profile: release
 	./$(BUILD_DIR)/$(PROG)
@@ -77,6 +95,4 @@ check:
 	$(CC) check $(SRC) $(CFLAGS) -debug
 
 clean:
-	-@rm -r $(BUILD_DIR)
-
-.PHONY: release debug run test profile check clean codegen
+	-@rm -r $(BUILD_DIR) $(TRACY_LINK)
