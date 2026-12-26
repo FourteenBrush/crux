@@ -237,14 +237,17 @@ _write_field_name :: #force_inline proc(w: ^NBTWriter, name: string) {
 @(private="file")
 _require_named_ctx :: proc(w: ^NBTWriter, loc := #caller_location) {
     // root compound would be sitting at index 0, which does not require a name
-    // TODO: should top level lists be allowed?
-    if len(w.frame_stack) <= 1 do return
-    #no_bounds_check frame := w.frame_stack[len(w.frame_stack) - 1]
-    assert(
-        frame.kind == .Compound,
-        "Incorrect nbt_write_named_* usage, attempted to write named entry in a context forbidding named entries",
-        loc=loc,
-    )
+    // TODO: should top level lists be allowed? if so add a check for the top level frame kind
+    if len(w.frame_stack) == 1 {
+        return
+    }
+    // empty stack would indicate toplevel write, which is not a named context
+    #no_bounds_check if len(w.frame_stack) == 0 || w.frame_stack[len(w.frame_stack) - 1].kind != .Compound {
+        panic(
+            "Incorrect nbt_write_named_* usage, attempted to write named entry in a context forbidding named entries",
+            loc=loc,
+        )
+    }
 }
 
 @(private="file", require_results)
