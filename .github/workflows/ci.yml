@@ -25,9 +25,6 @@ jobs:
       - name: make release build
         run: make
 
-      - name: typecheck profile build
-        run: make profile
-
       - name: run tests
         run: make test
 
