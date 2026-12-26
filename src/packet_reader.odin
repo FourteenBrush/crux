@@ -95,7 +95,7 @@ _decompress_data :: proc(data: []u8, expected_output_size: int, buf_allocator: m
     // a reserve() is performed on this buffer 
     out: [dynamic]u8
     out.allocator = buf_allocator
-    err = deflate.inflate_zlib_from_bytes(&out, data, expected_output_size=expected_output_size, allocator=buf_allocator)
+    err = deflate.decompress_zlib_from_bytes(&out, data, expected_output_size=expected_output_size, allocator=buf_allocator)
     return out[:], err
 }
 
