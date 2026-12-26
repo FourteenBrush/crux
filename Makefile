@@ -27,16 +27,21 @@ endif
 
 CC = odin
 CFLAGS += \
-	-out:$(BUILD_DIR)/$(PROG) \
 	-strict-style \
 	-vet-semicolon \
 	-vet-cast $(COLLECTIONS) \
 	-define:CRUX_USE_IO_URING=$(USE_URING) \
 	-define:TRACY_MANUAL_LIFETIME=true \
-	-extra-linker-flags="-Wl,-rpath,\$$ORIGIN:\$$ORIGIN/../lib" \
 	-vet-using-param
 
+BUILD_FLAGS = -out:$(BUILD_DIR)/$(PROG) -extra-linker-flags="-Wl,-rpath,\$$ORIGIN:\$$ORIGIN/../lib"
+
+.PHONY: release debug run test profile check clean codegen
+
 all: release
+
+# only build and test need the output path and linker flags, check doesn't
+$(PROG) test: CFLAGS += $(BUILD_FLAGS)
 
 # always compile Tracy in (the bindings need its symbols), but only start it manually
 TRACY_CFLAGS = -O2 -fPIC -shared -Wl,-soname,tracy.so -DTRACY_ENABLE \
@@ -52,8 +57,6 @@ $(TRACY_LIB): lib/tracy/tracy/public/TracyClient.cpp Makefile
 # the bindings import the library from lib/tracy/
 $(TRACY_LINK): $(TRACY_LIB)
 	ln -sfn $(CURDIR)/$< $@
-
-.PHONY: release debug run test profile check clean codegen
 
 release: CFLAGS += -vet-unused -o:speed -microarch:native
 release: $(PROG)
@@ -90,7 +93,6 @@ profile: CFLAGS += -define:TRACY_ENABLE=true -debug
 profile: release
 	./$(BUILD_DIR)/$(PROG)
 
-check: CFLAGS := $(filter-out -out:$(BUILD_DIR)/$(PROG),$(CFLAGS))
 check:
 	$(CC) check $(SRC) $(CFLAGS) -debug
 
